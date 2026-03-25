@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>App de Ahorro</title>
+<style>
+body { font-family: Arial; padding: 20px; }
+.hidden { display: none; }
+.titulo { font-size: 24px; font-weight: bold; margin-top: 20px; }
+.input { padding: 5px; margin: 5px 0; width: 200px; }
+.boton { padding: 5px 10px; margin: 5px 0; cursor: pointer; }
+.caja { border: 1px solid #ccc; padding: 10px; margin: 10px 0; }
+.grid { display: flex; flex-wrap: wrap; margin-top: 10px; }
+.bloque { width: 25px; height: 25px; margin: 2px; background-color: #ddd; cursor: pointer; }
+.bloque.activo { background-color: green; }
+</style>
+</head>
+<body>
+
+<div id="loginDiv">
+  <h2>Login</h2>
+  <input id="user" class="input" placeholder="LechugA06"><br>
+  <input id="pass" type="password" class="input" placeholder="Contraseña"><br>
+  <button class="boton" onclick="login()">Entrar</button>
+  <p id="error" style="color:red;"></p>
+</div>
+
+<div id="appDiv" class="hidden">
+  <h2 class="titulo">💰 Ahorros</h2>
+  <input id="tituloCaja" class="input" placeholder="Título">
+  <input id="objetivoCaja" class="input" placeholder="Objetivo (€)" type="number">
+  <button class="boton" onclick="crearCaja()">Crear caja</button>
+
+  <div id="cajasContainer"></div>
+
+  <h2 class="titulo">🧾 Gastos</h2>
+  <input id="descGasto" class="input" placeholder="Descripción">
+  <input id="montoGasto" class="input" placeholder="Cantidad (€)" type="number">
+  <button class="boton" onclick="agregarGasto()">Añadir gasto</button>
+
+  <ul id="gastosContainer"></ul>
+</div>
+
+<script>
+// Login simple
+function login() {
+  const u = document.getElementById('user').value;
+  const p = document.getElementById('pass').value;
+  if(u === 'LechugA06' && p === '1234') {
+    document.getElementById('loginDiv').classList.add('hidden');
+    document.getElementById('appDiv').classList.remove('hidden');
+    cargarDatos();
+  } else {
+    document.getElementById('error').textContent = "LechugA06 o contraseña incorrectos";
+  }
+}
+
+// LocalStorage keys
+const CAJAS_KEY = 'ahorroCajas';
+const GASTOS_KEY = 'ahorroGastos';
+
+// Cajas de ahorro
+function crearCaja() {
+  const titulo = document.getElementById('tituloCaja').value;
+  const objetivo = parseInt(document.getElementById('objetivoCaja').value);
+  if(!titulo || !objetivo) return;
+
+  const valorBloque = 10;
+  const numBloques = Math.ceil(objetivo / valorBloque);
+  const cajas = JSON.parse(localStorage.getItem(CAJAS_KEY)) || [];
+  cajas.push({id: Date.now(), titulo, objetivo, valorBloque, bloques: Array(numBloques).fill(false)});
+  localStorage.setItem(CAJAS_KEY, JSON.stringify(cajas));
+  document.getElementById('tituloCaja').value = '';
+  document.getElementById('objetivoCaja').value = '';
+  renderCajas();
+}
+
+// Render cajas
+function renderCajas() {
+  const container = document.getElementById('cajasContainer');
+  container.innerHTML = '';
+  const cajas = JSON.parse(localStorage.getItem(CAJAS_KEY)) || [];
+  cajas.forEach(c => {
+    const div = document.createElement('div');
+    div.className = 'caja';
+    const completados = c.bloques.filter(b => b).length;
+    const ahorrado = completados * c.valorBloque;
+    div.innerHTML = `<strong>${c.titulo}</strong><br>${ahorrado} / ${c.objetivo} €`;
+
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    c.bloques.forEach((b, i) => {
+      const bloque = document.createElement('div');
+      bloque.className = 'bloque' + (b ? ' activo' : '');
+      bloque.onclick = () => marcarBloque(c.id, i);
+      grid.appendChild(bloque);
+    });
+    div.appendChild(grid);
+    container.appendChild(div);
+  });
+}
+
+// Marcar bloque con confirmación
+function marcarBloque(cajaId, index) {
+  if(confirm('¿Quieres marcar/desmarcar este ahorro?')) {
+    const cajas = JSON.parse(localStorage.getItem(CAJAS_KEY)) || [];
+    const caja = cajas.find(c => c.id === cajaId);
+    if(caja) {
+      caja.bloques[index] = !caja.bloques[index];
+      localStorage.setItem(CAJAS_KEY, JSON.stringify(cajas));
+      renderCajas();
+    }
+  }
+}
+
+// Gastos
+function agregarGasto() {
+  const desc = document.getElementById('descGasto').value;
+  const monto = parseFloat(document.getElementById('montoGasto').value);
+  if(!desc || !monto) return;
+  const gastos = JSON.parse(localStorage.getItem(GASTOS_KEY)) || [];
+  gastos.push({id: Date.now(), desc, monto});
+  localStorage.setItem(GASTOS_KEY, JSON.stringify(gastos));
+  document.getElementById('descGasto').value = '';
+  document.getElementById('montoGasto').value = '';
+  renderGastos();
+}
+
+// Render gastos
+function renderGastos() {
+  const container = document.getElementById('gastosContainer');
+  container.innerHTML = '';
+  const gastos = JSON.parse(localStorage.getItem(GASTOS_KEY)) || [];
+  gastos.forEach(g => {
+    const li = document.createElement('li');
+    li.textContent = `${g.desc}: ${g.monto} €`;
+    container.appendChild(li);
+  });
+}
+
+// Cargar datos al abrir
+function cargarDatos() {
+  renderCajas();
+  renderGastos();
+}
+</script>
+
+</body>
+</html>
